@@ -11,7 +11,7 @@ function App() {
     <Container fluid>
       <Routes>
         <Route path="/" element={<ListaAste />} />
-        <Route path="/asta" element={<PaginaAsta />} />
+        <Route path="/aste/:asta_id" element={<PaginaAsta />} />
       </Routes>
     </Container>
   );

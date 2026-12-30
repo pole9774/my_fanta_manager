@@ -1,17 +1,17 @@
 -- database: data.db
-DROP TABLE IF EXISTS Aste;
-DROP TABLE IF EXISTS Giocatori;
-DROP TABLE IF EXISTS Fantallenatori;
-DROP TABLE IF EXISTS Acquisti;
+DROP TABLE IF EXISTS aste;
+DROP TABLE IF EXISTS giocatori;
+DROP TABLE IF EXISTS fantallenatori;
+DROP TABLE IF EXISTS acquisti;
 
-CREATE TABLE Aste (
+CREATE TABLE aste (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nome TEXT NOT NULL,
     tipo TEXT NOT NULL,
     n_fantallenatori INTEGER NOT NULL
 );
 
-CREATE TABLE Giocatori (
+CREATE TABLE giocatori (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asta_id INTEGER NOT NULL,
     nome TEXT NOT NULL,
@@ -23,7 +23,7 @@ CREATE TABLE Giocatori (
     acquistato INTEGER NOT NULL
 );
 
-CREATE TABLE Fantallenatori (
+CREATE TABLE fantallenatori (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asta_id INTEGER NOT NULL,
     nome TEXT NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE Fantallenatori (
     mantra_mov_max INTEGER
 );
 
-CREATE TABLE Acquisti (
+CREATE TABLE acquisti (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     asta_id INTEGER NOT NULL,
     giocatore_id INTEGER NOT NULL,
