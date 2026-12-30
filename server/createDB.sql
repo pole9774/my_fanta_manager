@@ -1,0 +1,47 @@
+-- database: data.db
+DROP TABLE IF EXISTS Aste;
+DROP TABLE IF EXISTS Giocatori;
+DROP TABLE IF EXISTS Fantallenatori;
+DROP TABLE IF EXISTS Acquisti;
+
+CREATE TABLE Aste (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    n_fantallenatori INTEGER NOT NULL
+);
+
+CREATE TABLE Giocatori (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    asta_id INTEGER NOT NULL,
+    nome TEXT NOT NULL,
+    squadra TEXT NOT NULL,
+    ruolo TEXT NOT NULL,
+    index_ruolo INTEGER,
+    ruolo_mantra TEXT,
+    note TEXT,
+    acquistato INTEGER NOT NULL
+);
+
+CREATE TABLE Fantallenatori (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    asta_id INTEGER NOT NULL,
+    nome TEXT NOT NULL,
+    max_crediti INTEGER NOT NULL,
+    classic_p INTEGER,
+    classic_d INTEGER,
+    classic_c INTEGER,
+    classic_a INTEGER,
+    mantra_por_min INTEGER,
+    mantra_por_max INTEGER,
+    mantra_mov_min INTEGER,
+    mantra_mov_max INTEGER
+);
+
+CREATE TABLE Acquisti (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    asta_id INTEGER NOT NULL,
+    giocatore_id INTEGER NOT NULL,
+    fantallenatore_id INTEGER NOT NULL,
+    crediti INTEGER NOT NULL
+);
