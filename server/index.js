@@ -248,7 +248,7 @@ app.patch(
     }
 );
 
-// 11. Aggiorna index_ruolo di un giocatore
+// 11. [ok] Aggiorna index_ruolo di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/index_ruolo",
     [
@@ -272,7 +272,7 @@ app.patch(
     }
 );
 
-// 12. Cambia un giocatore da classificato a non classificato e viceversa
+// 12. [ok] Cambia un giocatore da classificato a non classificato e viceversa
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/classificato",
     [
@@ -296,7 +296,7 @@ app.patch(
     }
 );
 
-// 13. Elimina giocatore
+// 13. [ok] Elimina giocatore
 app.delete(
     "/api/aste/:asta_id/giocatori/:id",
     [

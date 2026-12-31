@@ -244,9 +244,15 @@ exports.setClassificato = (astaId, id, classificato, ruolo) => {
                 });
             } else {
                 const sql = "UPDATE giocatori SET index_ruolo = NULL WHERE id = ?";
-                db.run(sql, [id], (err) => {
-                    if (err) return reject(err);
-                    resolve(exports.getGiocatore(id));
+
+                db.serialize(() => {
+                    db.run("BEGIN TRANSACTION");
+                    db.run(sql, [id]);
+                    db.run(compactIndexesSql, [astaId]);
+                    db.run("COMMIT", (err) => {
+                        if (err) return reject(err);
+                        resolve(exports.getGiocatore(id));
+                    });
                 });
             }
         })
@@ -256,9 +262,15 @@ exports.setClassificato = (astaId, id, classificato, ruolo) => {
 exports.deleteGiocatore = (id, astaId, nome) => {
     return new Promise((resolve, reject) => {
         const sql = "DELETE FROM giocatori WHERE asta_id = ? AND nome = ?";
-        db.run(sql, [astaId, nome], (err) => {
-            if (err) return reject(err);
-            resolve(null);
+
+        db.serialize(() => {
+            db.run("BEGIN TRANSACTION");
+            db.run(sql, [astaId, nome]);
+            db.run(compactIndexesSql, [astaId]);
+            db.run("COMMIT", (err) => {
+                if (err) return reject(err);
+                resolve(null);
+            });
         });
     });
 };
