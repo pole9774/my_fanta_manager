@@ -27,7 +27,8 @@ const createGiocatoreFromDbRecord = (record) => {
 
 const createAcquistoFromDbRecord = (record) => {
     const acquisto = {};
-    acquisto.id = record.fantallenatore_id;
+    acquisto.id = record.id;
+    acquisto.fantallenatoreId = record.fantallenatore_id;
     acquisto.astaId = record.asta_id;
     acquisto.nomeGiocatore = record.nome_giocatore;
     acquisto.ruolo = record.ruolo;
@@ -310,6 +311,7 @@ exports.getAcquisti = (astaId) => {
     return new Promise((resolve, reject) => {
         const sql = `
             SELECT 
+                A.id,
                 F.id AS fantallenatore_id,
                 F.asta_id,
                 A.crediti,
@@ -319,7 +321,7 @@ exports.getAcquisti = (astaId) => {
             FROM fantallenatori F, acquisti A, giocatori G
             WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
                 AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
-                AND asta_id = ?
+                AND F.asta_id = ?
         `;
 
         db.all(sql, [astaId], (err, rows) => {
@@ -406,7 +408,8 @@ exports.createFantallenatore = (
 exports.getAcquisto = (id) => {
     return new Promise((resolve, reject) => {
         const sql = `
-            SELECT 
+            SELECT
+                A.id,
                 F.id AS fantallenatore_id,
                 F.asta_id,
                 A.crediti,
@@ -416,7 +419,7 @@ exports.getAcquisto = (id) => {
             FROM fantallenatori F, acquisti A, giocatori G
             WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
                 AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
-                AND F.id = ?
+                AND A.id = ?
         `;
 
         db.get(sql, [id], (err, row) => {
@@ -438,12 +441,9 @@ exports.createAcquisto = (astaId, fantallenatoreId, giocatoreId, nome, crediti) 
 
         db.serialize(() => {
             db.run("BEGIN TRANSACTION");
-
             db.run(updateSql, [astaId, nome]);
-
             db.run(insertSql, [astaId, fantallenatoreId, giocatoreId, crediti]);
-
-            db.run("COMMIT", (err) => {
+            db.run("COMMIT", function (err) {
                 if (err) return reject(err);
                 resolve(exports.getAcquisto(this.lastID));
             });
@@ -506,11 +506,8 @@ exports.deleteAcquisto = (id, astaId, nome) => {
 
         db.serialize(() => {
             db.run("BEGIN TRANSACTION");
-
             db.run(giocatoriSql, [nome, astaId]);
-
             db.run(acquistiSql, [id]);
-
             db.run("COMMIT", (err) => {
                 if (err) return reject(err);
                 resolve(null);

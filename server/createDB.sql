@@ -18,7 +18,7 @@ CREATE TABLE giocatori (
     squadra TEXT NOT NULL,
     ruolo TEXT NOT NULL,
     index_ruolo INTEGER,
-    ruolo_mantra TEXT,
+    ruolo_mantra TEXT NOT NULL,
     note TEXT NOT NULL,
     acquistato INTEGER NOT NULL
 );
@@ -28,14 +28,14 @@ CREATE TABLE fantallenatori (
     asta_id INTEGER NOT NULL,
     nome TEXT NOT NULL,
     max_crediti INTEGER NOT NULL,
-    classic_p INTEGER,
-    classic_d INTEGER,
-    classic_c INTEGER,
-    classic_a INTEGER,
-    mantra_por_min INTEGER,
-    mantra_por_max INTEGER,
-    mantra_mov_min INTEGER,
-    mantra_mov_max INTEGER
+    classic_p INTEGER NOT NULL,
+    classic_d INTEGER NOT NULL,
+    classic_c INTEGER NOT NULL,
+    classic_a INTEGER NOT NULL,
+    mantra_por_min INTEGER NOT NULL,
+    mantra_por_max INTEGER NOT NULL,
+    mantra_mov_min INTEGER NOT NULL,
+    mantra_mov_max INTEGER NOT NULL
 );
 
 CREATE TABLE acquisti (

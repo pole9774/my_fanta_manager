@@ -318,9 +318,9 @@ app.delete(
     }
 );
 
-// 14. Ritorna i fantallenatori di un'asta
+// 14. [ok] Ritorna i fantallenatori di un'asta
 app.get(
-    "/api/asta/:asta_id/fantallenatori",
+    "/api/aste/:asta_id/fantallenatori",
     [
         check("asta_id").isInt({ min: 1 })
     ],
@@ -338,9 +338,9 @@ app.get(
     }
 );
 
-// 15. Ritorna tutti gli acquisti di un'asta
+// 15. [ok] Ritorna tutti gli acquisti di un'asta
 app.get(
-    "/api/asta/:asta_id/acquisti",
+    "/api/aste/:asta_id/acquisti",
     [
         check("asta_id").isInt({ min: 1 })
     ],
@@ -358,9 +358,9 @@ app.get(
     }
 );
 
-// 16. Ritorna un fantallenatore dato l'id
+// 16. [ok] Ritorna un fantallenatore dato l'id
 app.get(
-    "/api/asta/:asta_id/fantallenatori/:id",
+    "/api/aste/:asta_id/fantallenatori/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 })
@@ -380,9 +380,9 @@ app.get(
     }
 );
 
-// 17. Crea un fantallenatore
+// 17. [ok] Crea un fantallenatore
 app.post(
-    "/api/asta/:asta_id/fantallenatori",
+    "/api/aste/:asta_id/fantallenatori",
     [
         check("asta_id").isInt({ min: 1 }),
         check("nome").isLength({ min: 1, max: 100 }),
@@ -423,9 +423,9 @@ app.post(
     }
 );
 
-// 18. Ritorna un acquisto dato l'id
+// 18. [ok] Ritorna un acquisto dato l'id
 app.get(
-    "/api/asta/:asta_id/acquisti/:id",
+    "/api/aste/:asta_id/acquisti/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 })
@@ -445,9 +445,9 @@ app.get(
     }
 );
 
-// 19. Aggiunge un acquisto
+// 19. [ok] Aggiunge un acquisto
 app.post(
-    "/api/asta/:asta_id/acquisti",
+    "/api/aste/:asta_id/acquisti",
     [
         check("asta_id").isInt({ min: 1 }),
         check("fantallenatore_id").isInt({ min: 1 }),
@@ -460,7 +460,7 @@ app.post(
         if (!errors.isEmpty()) return res.status(422).json(errors.errors);
 
         try {
-            const result = await createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.nome, req.body.crediti);
+            const result = await asteDao.createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.nome, req.body.crediti);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
@@ -470,9 +470,9 @@ app.post(
     }
 );
 
-// 20. Modifica fantallenatore (max crediti, nome, limiti acquisti)
+// 20. [ok] Modifica fantallenatore (max crediti, nome, limiti acquisti)
 app.patch(
-    "/api/asta/:asta_id/fantallenatori/:id",
+    "/api/aste/:asta_id/fantallenatori/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 }),
@@ -515,9 +515,9 @@ app.patch(
     }
 );
 
-// 21. Elimina un fantallenatore
+// 21. [ok] Elimina un fantallenatore
 app.delete(
-    "/api/asta/:asta_id/fantallenatori/:id",
+    "/api/aste/:asta_id/fantallenatori/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 })
@@ -538,7 +538,7 @@ app.delete(
 
 // 22. Elimina un acquisto
 app.delete(
-    "/api/asta/:asta_id/acquisti/:id",
+    "/api/aste/:asta_id/acquisti/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 }),
@@ -560,7 +560,7 @@ app.delete(
 
 // 23. Ri-assegna acquisto (crediti e fantallenatore)
 app.patch(
-    "/api/asta/:asta_id/acquisti/:id",
+    "/api/aste/:asta_id/acquisti/:id",
     [
         check("asta_id").isInt({ min: 1 }),
         check("id").isInt({ min: 1 }),
