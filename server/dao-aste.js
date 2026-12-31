@@ -25,6 +25,33 @@ const createGiocatoreFromDbRecord = (record) => {
     return giocatore;
 };
 
+const createAcquistoFromDbRecord = (record) => {
+    const acquisto = {};
+    acquisto.id = record.fantallenatore_id;
+    acquisto.asta_id = record.asta_id;
+    acquisto.nome_giocatore = record.nome_giocatore;
+    acquisto.ruolo = record.ruolo;
+    acquisto.ruolo_mantra = record.ruolo_mantra;
+    return acquisto;
+};
+
+const createFantallenatoreFromDbRecord = (record) => {
+    const fantallenatore = {};
+    fantallenatore.id = record.id;
+    fantallenatore.asta_id = record.asta_id;
+    fantallenatore.nome = record.nome;
+    fantallenatore.max_crediti = record.max_crediti;
+    fantallenatore.classic_p = record.classic_p;
+    fantallenatore.classic_d = record.classic_d;
+    fantallenatore.classic_c = record.classic_c;
+    fantallenatore.classic_a = record.classic_a;
+    fantallenatore.mantra_por_min = record.mantra_por_min;
+    fantallenatore.mantra_por_max = record.mantra_por_max;
+    fantallenatore.mantra_mov_min = record.mantra_mov_min;
+    fantallenatore.mantra_mov_max = record.mantra_mov_max;
+    return fantallenatore;
+};
+
 const compactIndexesSql = `
     UPDATE giocatori SET index_ruolo = R.rn
     FROM (
@@ -33,6 +60,12 @@ const compactIndexesSql = `
         WHERE asta_id = ? AND index_ruolo IS NOT NULL
     ) AS R
     WHERE giocatori.id = R.id AND giocatori.index_ruolo <> R.rn
+`;
+
+const currentIndexSql = `
+    SELECT
+        (SELECT index_ruolo FROM giocatori WHERE id = ?) as current_index_ruolo,
+        (SELECT MAX(index_ruolo) FROM giocatori WHERE asta_id = ? AND ruolo = ?) as max_index_ruolo
 `;
 
 exports.getAste = () => {
@@ -160,15 +193,9 @@ exports.updateSquadra = (astaId, id, nome, squadra) => {
 
 exports.updateIndexRuolo = (astaId, id, ruolo, indexRuolo) => {
     return new Promise((resolve, reject) => {
-        const currentSql = `
-            SELECT
-                (SELECT index_ruolo FROM giocatori WHERE id = ?) as current_index_ruolo,
-                (SELECT MAX(index_ruolo) FROM giocatori WHERE asta_id = ? AND ruolo = ?) as max_index_ruolo
-        `;
-
-        db.get(currentSql, [id, astaId, ruolo], (err, row) => {
+        db.get(currentIndexSql, [id, astaId, ruolo], (err, row) => {
             if (err) return reject(err);
-            if (row == undefined) resolve({ error: "Giocatore not found." });
+            if (row == undefined) return resolve({ error: "Giocatore not found." });
 
             const oldIndexRuolo = row.current_index_ruolo;
             const maxIndexRuolo = row.max_index_ruolo;
@@ -176,8 +203,8 @@ exports.updateIndexRuolo = (astaId, id, ruolo, indexRuolo) => {
 
             if (oldIndexRuolo == newIndexRuolo) return resolve({ error: "New index_ruolo is the same as the old one." });
 
-            const updateRestSql = newIndexRuolo > oldIndexRuolo ? 
-                "UPDATE giocatori SET index_ruolo = index_ruolo - 1 WHERE index_ruolo > ? AND index_ruolo <= ? AND asta_id = ? AND ruolo = ?" : 
+            const updateRestSql = newIndexRuolo > oldIndexRuolo ?
+                "UPDATE giocatori SET index_ruolo = index_ruolo - 1 WHERE index_ruolo > ? AND index_ruolo <= ? AND asta_id = ? AND ruolo = ?" :
                 "UPDATE giocatori SET index_ruolo = index_ruolo + 1 WHERE index_ruolo < ? AND index_ruolo >= ? AND asta_id = ? AND ruolo = ?";
             const updateSql = "UPDATE giocatori SET index_ruolo = ? WHERE id = ?";
 
@@ -193,6 +220,103 @@ exports.updateIndexRuolo = (astaId, id, ruolo, indexRuolo) => {
                     resolve(exports.getGiocatore(id));
                 });
             });
+        });
+    });
+};
+
+exports.setClassificato = (astaId, id, classificato, ruolo) => {
+    return new Promise((resolve, reject) => {
+        db.get(currentIndexSql, [id, astaId, ruolo], (err, row) => {
+            if (err) return reject(err);
+            if (row == undefined) return resolve({ error: "Giocatore not found." });
+
+            const indexRuolo = row.current_index_ruolo;
+            const maxIndexRuolo = row.max_index_ruolo;
+
+            if (classificato && indexRuolo || !classificato && !indexRuolo)
+                return resolve({ error: "Giocatore già classificato." });
+            
+            if (classificato) {
+                const sql = "UPDATE giocatori SET index_ruolo = ? WHERE id = ?";
+                db.run(sql, [maxIndexRuolo + 1, id], (err) => {
+                    if (err) return reject(err);
+                    resolve(exports.getGiocatore(id));
+                });
+            } else {
+                const sql = "UPDATE giocatori SET index_ruolo = NULL WHERE id = ?";
+                db.run(sql, [id], (err) => {
+                    if (err) return reject(err);
+                    resolve(exports.getGiocatore(id));
+                });
+            }
+        })
+    });
+};
+
+exports.deleteGiocatore = (id, astaId, nome) => {
+    return new Promise((resolve, reject) => {
+        const sql = "DELETE FROM giocatori WHERE asta_id = ? AND nome = ?";
+        db.run(sql, [astaId, nome], (err) => {
+            if (err) return reject(err);
+            resolve(null);
+        });
+    });
+};
+
+exports.getFantallenatori = (astaId) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            SELECT
+                id,
+                asta_id,
+                nome,
+                max_crediti,
+                classic_p,
+                classic_d,
+                classic_c,
+                classic_a,
+                mantra_por_min,
+                mantra_por_max,
+                mantra_mov_min,
+                mantra_mov_max
+            FROM fantallenatori
+            WHERE asta_id = ?
+        `;
+        
+        db.all(sql, [astaId], (err, rows) => {
+            if (err) return reject(err);
+            const fantallenatori = rows.map((row) => {
+                const fantallenatore = createFantallenatoreFromDbRecord(row);
+                return fantallenatore;
+            });
+            resolve(fantallenatori);
+        });
+    });
+};
+
+exports.getAcquisti = (astaId) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            SELECT 
+                F.id AS fantallenatore_id,
+                F.asta_id,
+                A.crediti,
+                G.nome AS nome_giocatore,
+                G.ruolo,
+                G.ruolo_mantra
+            FROM fantallenatori F, acquisti A, giocatori G
+            WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
+                AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
+                AND asta_id = ?
+        `;
+
+        db.all(sql, [astaId], (err, rows) => {
+            if (err) return reject(err);
+            const acquisti = rows.map((row) => {
+                const acquisto = createAcquistoFromDbRecord(row);
+                return acquisto;
+            });
+            resolve(acquisti);
         });
     });
 };

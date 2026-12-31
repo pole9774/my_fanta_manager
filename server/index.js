@@ -244,6 +244,88 @@ app.patch(
     }
 );
 
+// Cambia un giocatore da classificato a non classificato e viceversa
+app.patch(
+    "/api/aste/:asta_id/giocatori/:id/classificato",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 }),
+        check("ruolo").isLength({ min: 1, max: 3 }),
+        check("classificato").isBoolean()
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.setClassificato(req.params.asta_id, req.params.id, req.body.classificato, req.body.ruolo);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Elimina giocatore
+app.delete(
+    "/api/aste/:asta_id/giocatori/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 }),
+        check("nome").isLength({ min: 1, max: 100 })
+    ],
+    async (req, res) => {
+        try {
+            await asteDao.deleteGiocatore(req.params.id, req.params.asta_id, req.body.nome);
+            res.status(200).end();
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Ritorna i fantallenatori di un'asta
+app.get(
+    "/api/asta/:asta_id/fantallenatori",
+    [
+        check("asta_id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            await asteDao.getFantallenatori(req.params.asta_id);
+            res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Ritorna tutti gli acquisti di un'asta
+app.get(
+    "/api/asta/:asta_id/acquisti",
+    [
+        check("asta_id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            await asteDao.getAcquisti(req.params.asta_id);
+            res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Modifica fantallenatore (max crediti, nome, limiti acquisti)
+
+// Elimina un fantallenatore
+
+// Elimina un acquisto
+
+// Ri-assegna acquisto (crediti e fantallenatore)
+
 app.listen(PORT, (err) => {
     if (err) console.log(err)
     else console.log(`Server running on http://localhost:${PORT}/`)
