@@ -18,8 +18,8 @@ const createGiocatoreFromDbRecord = (record) => {
     giocatore.nome = record.nome;
     giocatore.squadra = record.squadra;
     giocatore.ruolo = record.ruolo;
-    giocatore.ruolo_mantra = record.ruolo_mantra;
-    giocatore.index_ruolo = record.index_ruolo;
+    giocatore.ruoloMantra = record.ruolo_mantra;
+    giocatore.indexRuolo = record.index_ruolo;
     giocatore.note = record.note;
     giocatore.acquistato = record.acquistato;
     return giocatore;
@@ -28,27 +28,27 @@ const createGiocatoreFromDbRecord = (record) => {
 const createAcquistoFromDbRecord = (record) => {
     const acquisto = {};
     acquisto.id = record.fantallenatore_id;
-    acquisto.asta_id = record.asta_id;
-    acquisto.nome_giocatore = record.nome_giocatore;
+    acquisto.astaId = record.asta_id;
+    acquisto.nomeGiocatore = record.nome_giocatore;
     acquisto.ruolo = record.ruolo;
-    acquisto.ruolo_mantra = record.ruolo_mantra;
+    acquisto.ruoloMantra = record.ruolo_mantra;
     return acquisto;
 };
 
 const createFantallenatoreFromDbRecord = (record) => {
     const fantallenatore = {};
     fantallenatore.id = record.id;
-    fantallenatore.asta_id = record.asta_id;
+    fantallenatore.astaId = record.asta_id;
     fantallenatore.nome = record.nome;
-    fantallenatore.max_crediti = record.max_crediti;
-    fantallenatore.classic_p = record.classic_p;
-    fantallenatore.classic_d = record.classic_d;
-    fantallenatore.classic_c = record.classic_c;
-    fantallenatore.classic_a = record.classic_a;
-    fantallenatore.mantra_por_min = record.mantra_por_min;
-    fantallenatore.mantra_por_max = record.mantra_por_max;
-    fantallenatore.mantra_mov_min = record.mantra_mov_min;
-    fantallenatore.mantra_mov_max = record.mantra_mov_max;
+    fantallenatore.maxCrediti = record.max_crediti;
+    fantallenatore.classicP = record.classic_p;
+    fantallenatore.classicD = record.classic_d;
+    fantallenatore.classicC = record.classic_c;
+    fantallenatore.classicA = record.classic_a;
+    fantallenatore.mantraPorMin = record.mantra_por_min;
+    fantallenatore.mantraPorMax = record.mantra_por_max;
+    fantallenatore.mantraMovMin = record.mantra_mov_min;
+    fantallenatore.mantraMovMax = record.mantra_mov_max;
     return fantallenatore;
 };
 
@@ -174,7 +174,7 @@ exports.updateNote = (astaId, id, nome, note) => {
         const sql = "UPDATE giocatori SET note = ? WHERE asta_id = ? AND nome = ?";
         db.run(sql, [note, astaId, nome], function (err) {
             if (err) return reject(err);
-            if (this.changes !== 1) resolve({ error: "Giocatore not found." });
+            if (this.changes === 0) resolve({ error: "Giocatore not found." });
             else resolve(exports.getGiocatore(id));
         });
     });
@@ -185,7 +185,7 @@ exports.updateSquadra = (astaId, id, nome, squadra) => {
         const sql = "UPDATE giocatori SET squadra = ? WHERE asta_id = ? AND nome = ?";
         db.run(sql, [squadra, astaId, nome], function (err) {
             if (err) return reject(err);
-            if (this.changes !== 1) resolve({ error: "Giocatore not found." });
+            if (this.changes === 0) resolve({ error: "Giocatore not found." });
             else resolve(exports.getGiocatore(id));
         });
     });

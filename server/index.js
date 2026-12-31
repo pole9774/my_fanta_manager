@@ -18,20 +18,21 @@ const errorFormatter = ({ location, msg, param, value, nestedErrors }) => {
     return `${location}[${param}]: ${msg}`;
 };
 
-// 1. Ritorna tutte le aste
+// 1. [ok] Ritorna tutte le aste
 app.get(
     "/api/aste",
-    (req, res) => {
-        asteDao.getAste()
-            .then(aste => res.json(aste))
-            .catch(err => {
-                console.log(err);
-                res.status(503).json({ error: "Database error." });
-            });
+    async (req, res) => {
+        try {
+            const result = await asteDao.getAste();
+            res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
     }
 );
 
-// 2. Ritorna un'asta dato l'id
+// 2. [ok] Ritorna un'asta dato l'id
 app.get(
     "/api/aste/:id",
     [
@@ -52,7 +53,7 @@ app.get(
     }
 );
 
-// 3. Crea un'asta
+// 3. [ok] Crea un'asta
 app.post(
     "/api/aste",
     [
@@ -72,7 +73,8 @@ app.post(
 
         try {
             const result = await asteDao.createAsta(asta);
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -80,7 +82,7 @@ app.post(
     }
 );
 
-// 4. Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
+// 4. [ok] Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
 app.patch(
     "/api/aste/:id",
     [
@@ -94,7 +96,8 @@ app.patch(
 
         try {
             const result = await asteDao.updateAsta(req.params.id, req.body.nome, req.body.nFantallenatori);
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -102,13 +105,16 @@ app.patch(
     }
 );
 
-// 5. Elimina un'asta
+// 5. [ok] Elimina un'asta
 app.delete(
     "/api/aste/:id",
     [
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             await asteDao.deleteAsta(req.params.id);
             res.status(200).end();
@@ -119,13 +125,16 @@ app.delete(
     }
 );
 
-// 6. Ritorna tutti i giocatori di un'asta di un dato ruolo
+// 6. [ok] Ritorna tutti i giocatori di un'asta (filtro su ruolo)
 app.get(
     "/api/aste/:id/giocatori",
     [
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getGiocatori(req.params.id, req.query.ruolo);
             res.json(result);
@@ -136,7 +145,7 @@ app.get(
     }
 );
 
-// 7. Ritorna un giocatore dato l'id
+// 7. [ok] Ritorna un giocatore dato l'id
 app.get(
     "/api/aste/:asta_id/giocatori/:id",
     [
@@ -144,9 +153,13 @@ app.get(
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getGiocatore(req.params.id);
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -154,7 +167,7 @@ app.get(
     }
 );
 
-// 8. Crea un giocatore
+// 8. [ok] Crea un giocatore
 app.post(
     "/api/aste/:id/giocatori",
     [
@@ -162,10 +175,13 @@ app.post(
         check("nome").isLength({ min: 1, max: 100 }),
         check("squadra").isLength({ min: 1, max: 100 }),
         check("ruolo").isLength({ min: 1, max: 3 }),
-        check("ruolo_mantra").isLength({ min: 1, max: 12 }),
+        check("ruolo_mantra").isLength({ min: 0, max: 12 }),
         check("note").isLength({ min: 0, max: 500 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.createGiocatore(
                 req.params.id,
@@ -175,7 +191,8 @@ app.post(
                 req.body.ruolo_mantra,
                 req.body.note
             );
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -183,7 +200,7 @@ app.post(
     }
 );
 
-// 9. Aggiorna le note di un giocatore
+// 9. [ok] Aggiorna le note di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/note",
     [
@@ -193,9 +210,13 @@ app.patch(
         check("note").isLength({ min: 0, max: 500 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.updateNote(req.params.asta_id, req.params.id, req.body.nome, req.body.note);
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -203,7 +224,7 @@ app.patch(
     }
 );
 
-// 10. Cambia squadra di un giocatore
+// 10. [ok] Cambia squadra di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/squadra",
     [
@@ -213,9 +234,13 @@ app.patch(
         check("squadra").isLength({ min: 0, max: 100 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.updateSquadra(req.params.asta_id, req.params.id, req.body.nome, req.body.squadra);
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -233,6 +258,9 @@ app.patch(
         check("index_ruolo").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.updateIndexRuolo(req.params.asta_id, req.params.id, req.body.ruolo, req.body.index_ruolo);
             if (result.error) res.status(404).json(result);
@@ -254,6 +282,9 @@ app.patch(
         check("classificato").isBoolean()
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.setClassificato(req.params.asta_id, req.params.id, req.body.classificato, req.body.ruolo);
             if (result.error) res.status(404).json(result);
@@ -274,6 +305,9 @@ app.delete(
         check("nome").isLength({ min: 1, max: 100 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             await asteDao.deleteGiocatore(req.params.id, req.params.asta_id, req.body.nome);
             res.status(200).end();
@@ -291,6 +325,9 @@ app.get(
         check("asta_id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getFantallenatori(req.params.asta_id);
             res.json(result);
@@ -308,6 +345,9 @@ app.get(
         check("asta_id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getAcquisti(req.params.asta_id);
             res.json(result);
@@ -326,6 +366,9 @@ app.get(
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getFantallenatore(req.params.id);
             if (result.error) res.status(404).json(result);
@@ -354,6 +397,9 @@ app.post(
         check("mantra_mov_max").isInt({ min: 0 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.createFantallenatore(
                 req.params.asta_id,
@@ -368,7 +414,8 @@ app.post(
                 req.body.mantra_mov_min,
                 req.body.mantra_mov_max
             );
-            res.json(result);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -384,6 +431,9 @@ app.get(
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.getAcquisto(req.params.id);
             if (result.error) res.status(404).json(result);
@@ -406,6 +456,9 @@ app.post(
         check("crediti").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.nome, req.body.crediti);
             if (result.error) res.status(404).json(result);
@@ -435,6 +488,9 @@ app.patch(
         check("mantra_mov_max").isInt({ min: 0 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.updateFantallenatore(
                 req.params.asta_id,
@@ -467,6 +523,9 @@ app.delete(
         check("id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             await asteDao.deleteFantallenatore(req.params.id);
             res.status(200).end();
@@ -486,6 +545,9 @@ app.delete(
         check("nome").isLength({ min: 1, max: 100 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             await asteDao.deleteAcquisto(req.params.id, req.params.asta_id, req.body.nome);
             res.status(200).end();
@@ -506,6 +568,9 @@ app.patch(
         check("fantallenatore_id").isInt({ min: 1 })
     ],
     async (req, res) => {
+        const errors = validationResult(req).formatWith(errorFormatter);
+        if (!errors.isEmpty()) return res.status(422).json(errors.errors);
+
         try {
             const result = await asteDao.updateAcquisto(req.params.asta_id, req.params.id, req.body.crediti, req.body.fantallenatore_id);
             if (result.error) res.status(404).json(result);

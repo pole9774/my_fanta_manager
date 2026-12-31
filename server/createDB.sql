@@ -19,7 +19,7 @@ CREATE TABLE giocatori (
     ruolo TEXT NOT NULL,
     index_ruolo INTEGER,
     ruolo_mantra TEXT,
-    note TEXT,
+    note TEXT NOT NULL,
     acquistato INTEGER NOT NULL
 );
 
