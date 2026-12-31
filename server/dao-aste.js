@@ -235,7 +235,7 @@ exports.setClassificato = (astaId, id, classificato, ruolo) => {
 
             if (classificato && indexRuolo || !classificato && !indexRuolo)
                 return resolve({ error: "Giocatore già classificato." });
-            
+
             if (classificato) {
                 const sql = "UPDATE giocatori SET index_ruolo = ? WHERE id = ?";
                 db.run(sql, [maxIndexRuolo + 1, id], (err) => {
@@ -282,7 +282,7 @@ exports.getFantallenatori = (astaId) => {
             FROM fantallenatori
             WHERE asta_id = ?
         `;
-        
+
         db.all(sql, [astaId], (err, rows) => {
             if (err) return reject(err);
             const fantallenatori = rows.map((row) => {
@@ -354,18 +354,18 @@ exports.getFantallenatore = (id) => {
 };
 
 exports.createFantallenatore = (
-        astaId,
-        nome,
-        maxCrediti,
-        classicP,
-        classicD,
-        classicC,
-        classicA,
-        mantraPorMin,
-        mantraPorMax,
-        mantraMovMin,
-        mantraMovMax
-    ) => {
+    astaId,
+    nome,
+    maxCrediti,
+    classicP,
+    classicD,
+    classicC,
+    classicA,
+    mantraPorMin,
+    mantraPorMax,
+    mantraMovMin,
+    mantraMovMax
+) => {
     return new Promise((resolve, reject) => {
         const sql = `
             INSERT INTO fantallenatori (
@@ -419,12 +419,101 @@ exports.getAcquisto = (id) => {
     });
 };
 
-exports.createAcquisto = (astaId, fantallenatoreId, giocatoreId, crediti) => {
+exports.createAcquisto = (astaId, fantallenatoreId, giocatoreId, nome, crediti) => {
     return new Promise((resolve, reject) => {
-        const sql = "INSERT INTO acquisti (asta_id, fantallenatore_id, giocatore_id, crediti) VALUES (?, ?, ?, ?)";
-        db.run(sql, [astaId, fantallenatoreId, giocatoreId, crediti], function (err) {
-            if (err) return reject(err);
-            resolve(exports.getAcquisto(this.lastID));
+        const insertSql = "INSERT INTO acquisti (asta_id, fantallenatore_id, giocatore_id, crediti) VALUES (?, ?, ?, ?)";
+        const updateSql = "UPDATE giocatori SET acquistato = 1 WHERE asta_id = ? AND nome = ?";
+
+        db.serialize(() => {
+            db.run("BEGIN TRANSACTION");
+
+            db.run(updateSql, [astaId, nome]);
+
+            db.run(insertSql, [astaId, fantallenatoreId, giocatoreId, crediti]);
+
+            db.run("COMMIT", (err) => {
+                if (err) return reject(err);
+                resolve(exports.getAcquisto(this.lastID));
+            });
         });
-    })
+    });
+};
+
+exports.updateFantallenatore = (
+    astaId,
+    id,
+    nome,
+    maxCrediti,
+    classicP,
+    classicD,
+    classicC,
+    classicA,
+    mantraPorMin,
+    mantraPorMax,
+    mantraMovMin,
+    mantraMovMax
+) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            UPDATE fantallenatori
+            SET nome = ?,
+                max_crediti = ?,
+                classic_p = ?,
+                classic_d = ?,
+                classic_c = ?,
+                classic_a = ?,
+                mantra_por_min = ?,
+                mantra_por_max = ?,
+                mantra_mov_min = ?,
+                mantra_mov_max = ?
+            WHERE id = ?
+        `;
+
+        db.run(sql, [nome, maxCrediti, classicP, classicD, classicC, classicA, mantraPorMin, mantraPorMax, mantraMovMin, mantraMovMax, id], function (err) {
+            if (err) return reject(err);
+            if (this.changes !== 1) resolve({ error: "Fantallenatore not found." });
+            else resolve(exports.getFantallenatore(id));
+        });
+    });
+};
+
+exports.deleteFantallenatore = (id) => {
+    return new Promise((resolve, reject) => {
+        const sql = "DELETE FROM fantallenatori WHERE id = ?";
+        db.run(sql, [id], (err) => {
+            if (err) return reject(err);
+            resolve(null);
+        });
+    });
+};
+
+exports.deleteAcquisto = (id, astaId, nome) => {
+    return new Promise((resolve, reject) => {
+        const acquistiSql = "DELETE FROM acquisti WHERE id = ?";
+        const giocatoriSql = "UPDATE giocatori SET acquistato = 0 WHERE nome = ? AND asta_id = ?";
+
+        db.serialize(() => {
+            db.run("BEGIN TRANSACTION");
+
+            db.run(giocatoriSql, [nome, astaId]);
+
+            db.run(acquistiSql, [id]);
+
+            db.run("COMMIT", (err) => {
+                if (err) return reject(err);
+                resolve(null);
+            });
+        });
+    });
+};
+
+exports.updateAcquisto = (astaId, id, crediti, fantallenatoreId) => {
+    return new Promise((resolve, reject) => {
+        const sql = "UPDATE acquisti SET crediti = ?, fantallenatore_id = ? WHERE id = ?";
+        db.run(sql, [crediti, fantallenatoreId, id], function (err) {
+            if (err) return reject(err);
+            if (this.changes !== 1) resolve({ error: "Acquisto not found." });
+            else resolve(exports.getAcquisto(id));
+        });
+    });
 };

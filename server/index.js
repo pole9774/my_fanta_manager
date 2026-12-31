@@ -18,7 +18,7 @@ const errorFormatter = ({ location, msg, param, value, nestedErrors }) => {
     return `${location}[${param}]: ${msg}`;
 };
 
-// Ritorna tutte le aste
+// 1. Ritorna tutte le aste
 app.get(
     "/api/aste",
     (req, res) => {
@@ -31,7 +31,7 @@ app.get(
     }
 );
 
-// Ritorna un'asta dato l'id
+// 2. Ritorna un'asta dato l'id
 app.get(
     "/api/aste/:id",
     [
@@ -52,7 +52,7 @@ app.get(
     }
 );
 
-// Crea un'asta
+// 3. Crea un'asta
 app.post(
     "/api/aste",
     [
@@ -80,7 +80,7 @@ app.post(
     }
 );
 
-// Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
+// 4. Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
 app.patch(
     "/api/aste/:id",
     [
@@ -102,7 +102,7 @@ app.patch(
     }
 );
 
-// Elimina un'asta
+// 5. Elimina un'asta
 app.delete(
     "/api/aste/:id",
     [
@@ -119,7 +119,7 @@ app.delete(
     }
 );
 
-// Ritorna tutti i giocatori di un'asta di un dato ruolo
+// 6. Ritorna tutti i giocatori di un'asta di un dato ruolo
 app.get(
     "/api/aste/:id/giocatori",
     [
@@ -136,7 +136,7 @@ app.get(
     }
 );
 
-// Ritorna un giocatore dato l'id
+// 7. Ritorna un giocatore dato l'id
 app.get(
     "/api/aste/:asta_id/giocatori/:id",
     [
@@ -154,7 +154,7 @@ app.get(
     }
 );
 
-// Crea un giocatore
+// 8. Crea un giocatore
 app.post(
     "/api/aste/:id/giocatori",
     [
@@ -183,7 +183,7 @@ app.post(
     }
 );
 
-// Aggiorna le note di un giocatore
+// 9. Aggiorna le note di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/note",
     [
@@ -203,7 +203,7 @@ app.patch(
     }
 );
 
-// Cambia squadra di un giocatore
+// 10. Cambia squadra di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/squadra",
     [
@@ -223,7 +223,7 @@ app.patch(
     }
 );
 
-// Aggiorna index_ruolo di un giocatore
+// 11. Aggiorna index_ruolo di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/index_ruolo",
     [
@@ -244,7 +244,7 @@ app.patch(
     }
 );
 
-// Cambia un giocatore da classificato a non classificato e viceversa
+// 12. Cambia un giocatore da classificato a non classificato e viceversa
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/classificato",
     [
@@ -265,7 +265,7 @@ app.patch(
     }
 );
 
-// Elimina giocatore
+// 13. Elimina giocatore
 app.delete(
     "/api/aste/:asta_id/giocatori/:id",
     [
@@ -284,7 +284,7 @@ app.delete(
     }
 );
 
-// Ritorna i fantallenatori di un'asta
+// 14. Ritorna i fantallenatori di un'asta
 app.get(
     "/api/asta/:asta_id/fantallenatori",
     [
@@ -301,7 +301,7 @@ app.get(
     }
 );
 
-// Ritorna tutti gli acquisti di un'asta
+// 15. Ritorna tutti gli acquisti di un'asta
 app.get(
     "/api/asta/:asta_id/acquisti",
     [
@@ -318,7 +318,7 @@ app.get(
     }
 );
 
-// Ritorna un fantallenatore dato l'id
+// 16. Ritorna un fantallenatore dato l'id
 app.get(
     "/api/asta/:asta_id/fantallenatori/:id",
     [
@@ -337,7 +337,7 @@ app.get(
     }
 );
 
-// Crea un fantallenatore
+// 17. Crea un fantallenatore
 app.post(
     "/api/asta/:asta_id/fantallenatori",
     [
@@ -376,7 +376,7 @@ app.post(
     }
 );
 
-// Ritorna un acquisto dato l'id
+// 18. Ritorna un acquisto dato l'id
 app.get(
     "/api/asta/:asta_id/acquisti/:id",
     [
@@ -395,18 +395,19 @@ app.get(
     }
 );
 
-// Aggiunge un acquisto
+// 19. Aggiunge un acquisto
 app.post(
     "/api/asta/:asta_id/acquisti",
     [
         check("asta_id").isInt({ min: 1 }),
         check("fantallenatore_id").isInt({ min: 1 }),
         check("giocatore_id").isInt({ min: 1 }),
+        check("nome").isLength({ min: 1, max: 100 }),
         check("crediti").isInt({ min: 1 })
     ],
     async (req, res) => {
         try {
-            const result = await createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.crediti);
+            const result = await createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.nome, req.body.crediti);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
@@ -416,13 +417,105 @@ app.post(
     }
 );
 
-// Modifica fantallenatore (max crediti, nome, limiti acquisti)
+// 20. Modifica fantallenatore (max crediti, nome, limiti acquisti)
+app.patch(
+    "/api/asta/:asta_id/fantallenatori/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 }),
+        check("nome").isLength({ min: 1, max: 100 }),
+        check("max_crediti").isInt({ min: 1 }),
+        check("classic_p").isInt({ min: 0 }),
+        check("classic_d").isInt({ min: 0 }),
+        check("classic_c").isInt({ min: 0 }),
+        check("classic_a").isInt({ min: 0 }),
+        check("mantra_por_min").isInt({ min: 0 }),
+        check("mantra_por_max").isInt({ min: 0 }),
+        check("mantra_mov_min").isInt({ min: 0 }),
+        check("mantra_mov_max").isInt({ min: 0 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.updateFantallenatore(
+                req.params.asta_id,
+                req.params.id,
+                req.body.nome,
+                req.body.max_crediti,
+                req.body.classic_p,
+                req.body.classic_d,
+                req.body.classic_c,
+                req.body.classic_a,
+                req.body.mantra_por_min,
+                req.body.mantra_por_max,
+                req.body.mantra_mov_min,
+                req.body.mantra_mov_max
+            );
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
 
-// Elimina un fantallenatore
+// 21. Elimina un fantallenatore
+app.delete(
+    "/api/asta/:asta_id/fantallenatori/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            await asteDao.deleteFantallenatore(req.params.id);
+            res.status(200).end();
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
 
-// Elimina un acquisto
+// 22. Elimina un acquisto
+app.delete(
+    "/api/asta/:asta_id/acquisti/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 }),
+        check("nome").isLength({ min: 1, max: 100 })
+    ],
+    async (req, res) => {
+        try {
+            await asteDao.deleteAcquisto(req.params.id, req.params.asta_id, req.body.nome);
+            res.status(200).end();
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
 
-// Ri-assegna acquisto (crediti e fantallenatore)
+// 23. Ri-assegna acquisto (crediti e fantallenatore)
+app.patch(
+    "/api/asta/:asta_id/acquisti/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 }),
+        check("crediti").isInt({ min: 1 }),
+        check("fantallenatore_id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.updateAcquisto(req.params.asta_id, req.params.id, req.body.crediti, req.body.fantallenatore_id);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+)
 
 app.listen(PORT, (err) => {
     if (err) console.log(err)
