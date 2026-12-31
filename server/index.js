@@ -292,7 +292,7 @@ app.get(
     ],
     async (req, res) => {
         try {
-            await asteDao.getFantallenatori(req.params.asta_id);
+            const result = await asteDao.getFantallenatori(req.params.asta_id);
             res.json(result);
         } catch (err) {
             console.log(err);
@@ -309,8 +309,106 @@ app.get(
     ],
     async (req, res) => {
         try {
-            await asteDao.getAcquisti(req.params.asta_id);
+            const result = await asteDao.getAcquisti(req.params.asta_id);
             res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Ritorna un fantallenatore dato l'id
+app.get(
+    "/api/asta/:asta_id/fantallenatori/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.getFantallenatore(req.params.id);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Crea un fantallenatore
+app.post(
+    "/api/asta/:asta_id/fantallenatori",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("nome").isLength({ min: 1, max: 100 }),
+        check("max_crediti").isInt({ min: 1 }),
+        check("classic_p").isInt({ min: 0 }),
+        check("classic_d").isInt({ min: 0 }),
+        check("classic_c").isInt({ min: 0 }),
+        check("classic_a").isInt({ min: 0 }),
+        check("mantra_por_min").isInt({ min: 0 }),
+        check("mantra_por_max").isInt({ min: 0 }),
+        check("mantra_mov_min").isInt({ min: 0 }),
+        check("mantra_mov_max").isInt({ min: 0 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.createFantallenatore(
+                req.params.asta_id,
+                req.body.nome,
+                req.body.max_crediti,
+                req.body.classic_p,
+                req.body.classic_d,
+                req.body.classic_c,
+                req.body.classic_a,
+                req.body.mantra_por_min,
+                req.body.mantra_por_max,
+                req.body.mantra_mov_min,
+                req.body.mantra_mov_max
+            );
+            res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Ritorna un acquisto dato l'id
+app.get(
+    "/api/asta/:asta_id/acquisti/:id",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("id").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await asteDao.getAcquisto(req.params.id);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
+        } catch (err) {
+            console.log(err);
+            res.status(503).json({ error: "Database error." });
+        }
+    }
+);
+
+// Aggiunge un acquisto
+app.post(
+    "/api/asta/:asta_id/acquisti",
+    [
+        check("asta_id").isInt({ min: 1 }),
+        check("fantallenatore_id").isInt({ min: 1 }),
+        check("giocatore_id").isInt({ min: 1 }),
+        check("crediti").isInt({ min: 1 })
+    ],
+    async (req, res) => {
+        try {
+            const result = await createAcquisto(req.params.asta_id, req.body.fantallenatore_id, req.body.giocatore_id, req.body.crediti);
+            if (result.error) res.status(404).json(result);
+            else res.json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });

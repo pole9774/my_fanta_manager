@@ -320,3 +320,111 @@ exports.getAcquisti = (astaId) => {
         });
     });
 };
+
+exports.getFantallenatore = (id) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            SELECT
+                id,
+                asta_id,
+                nome,
+                max_crediti,
+                classic_p,
+                classic_d,
+                classic_c,
+                classic_a,
+                mantra_por_min,
+                mantra_por_max,
+                mantra_mov_min,
+                mantra_mov_max
+            FROM fantallenatori
+            WHERE id = ?
+        `;
+
+        db.get(sql, [id], (err, row) => {
+            if (err) return reject(err);
+            if (row == undefined) {
+                resolve({ error: "Fantallenatore not found." });
+            } else {
+                const fantallenatore = createFantallenatoreFromDbRecord(row);
+                resolve(fantallenatore);
+            }
+        });
+    });
+};
+
+exports.createFantallenatore = (
+        astaId,
+        nome,
+        maxCrediti,
+        classicP,
+        classicD,
+        classicC,
+        classicA,
+        mantraPorMin,
+        mantraPorMax,
+        mantraMovMin,
+        mantraMovMax
+    ) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            INSERT INTO fantallenatori (
+                asta_id,
+                nome,
+                max_crediti,
+                classic_p,
+                classic_d,
+                classic_c,
+                classic_a,
+                mantra_por_min,
+                mantra_por_max,
+                mantra_mov_min,
+                mantra_mov_max
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `;
+
+        db.run(sql, [astaId, nome, maxCrediti, classicP, classicD, classicC, classicA, mantraPorMin, mantraPorMax, mantraMovMin, mantraMovMax], function (err) {
+            if (err) return reject(err);
+            resolve(exports.getFantallenatore(this.lastID));
+        });
+    });
+};
+
+exports.getAcquisto = (id) => {
+    return new Promise((resolve, reject) => {
+        const sql = `
+            SELECT 
+                F.id AS fantallenatore_id,
+                F.asta_id,
+                A.crediti,
+                G.nome AS nome_giocatore,
+                G.ruolo,
+                G.ruolo_mantra
+            FROM fantallenatori F, acquisti A, giocatori G
+            WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
+                AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
+                AND F.id = ?
+        `;
+
+        db.get(sql, [id], (err, row) => {
+            if (err) return reject(err);
+            if (row == undefined) {
+                resolve({ error: "Acquisto not found." });
+            } else {
+                const acquisto = createAcquistoFromDbRecord(row);
+                resolve(acquisto);
+            }
+        });
+    });
+};
+
+exports.createAcquisto = (astaId, fantallenatoreId, giocatoreId, crediti) => {
+    return new Promise((resolve, reject) => {
+        const sql = "INSERT INTO acquisti (asta_id, fantallenatore_id, giocatore_id, crediti) VALUES (?, ?, ?, ?)";
+        db.run(sql, [astaId, fantallenatoreId, giocatoreId, crediti], function (err) {
+            if (err) return reject(err);
+            resolve(exports.getAcquisto(this.lastID));
+        });
+    })
+};
