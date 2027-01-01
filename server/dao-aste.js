@@ -117,10 +117,18 @@ exports.updateAsta = (id, nome, nFantallenatori) => {
 
 exports.deleteAsta = (id) => {
     return new Promise((resolve, reject) => {
-        const sql = "DELETE FROM aste WHERE id = ?";
-        db.run(sql, [id], (err) => {
+        const sql = `
+            DELETE FROM aste
+            WHERE id = ?1
+                AND NOT EXISTS (SELECT 1 FROM giocatori WHERE asta_id = ?1)
+                AND NOT EXISTS (SELECT 1 FROM fantallenatori WHERE asta_id = ?1)
+                AND NOT EXISTS (SELECT 1 FROM acquisti WHERE asta_id = ?1)
+        `;
+
+        db.run(sql, [id], function (err) {
             if (err) return reject(err);
-            resolve(null);
+            if (this.changes !== 1) resolve({ error: "Asta is not empty." });
+            else resolve({});
         });
     });
 };

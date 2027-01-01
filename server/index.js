@@ -119,13 +119,19 @@ app.patch(
 app.delete(
     "/api/aste/:id",
     [
-        check("id").isInt({ min: 1 })
+        param("id").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { id } = req.params;
+
         try {
-            await asteDao.deleteAsta(req.params.id);
-            res.status(200).end();
+            const asta = await asteDao.getAsta(id);
+            if (asta.error) return res.status(404).json(asta);
+
+            const result = await asteDao.deleteAsta(id);
+            if (result.error) res.status(409).json(result);
+            else res.status(204).end();
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
