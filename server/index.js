@@ -2,17 +2,18 @@
 
 const express = require("express");
 const morgan = require("morgan");
-const { check, param, validationResult } = require("express-validator");
+const { body, check, param, validationResult } = require("express-validator");
 const cors = require("cors");
 
 const PORT = 3001;
+const TIPI_ASTA = ["classic", "mantra"];
 
 const asteDao = require("./dao-aste");
 
 const app = express();
 app.use(morgan('dev'));
-app.use(express.json());
 app.use(cors());
+app.use(express.json());
 
 const errorFormatter = ({ location, path, msg }) => {
     return `${location}[${path}]: ${msg}`;
@@ -61,22 +62,17 @@ app.get(
 app.post(
     "/api/aste",
     [
-        check("nome").isLength({ min: 1, max: 100 }),
-        check("tipo").isLength({ min: 1, max: 100 }),
-        check("n_fantallenatori").isInt({ min: 1 })
+        body("nome").isString().bail().trim().isLength({ min: 1, max: 100 }),
+        body("tipo").isString().bail().isIn(TIPI_ASTA),
+        body("nFantallenatori").not().isArray().bail().isInt({ min: 2 }).toInt()
     ],
     validate,
     async (req, res) => {
-        const asta = {
-            nome: req.body.nome,
-            tipo: req.body.tipo,
-            nFantallenatori: req.body.n_fantallenatori
-        };
+        const { nome, tipo, nFantallenatori } = req.body;
 
         try {
-            const result = await asteDao.createAsta(asta);
-            if (result.error) res.status(404).json(result);
-            else res.json(result);
+            const result = await asteDao.createAsta({ nome, tipo, nFantallenatori });
+            res.status(201).json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
@@ -543,6 +539,12 @@ app.patch(
         }
     }
 )
+
+app.use((err, req, res, next) => {
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: "Invalid request." });
+    console.log(err);
+    res.status(500).json({ error: "Internal server error." });
+});
 
 app.listen(PORT, (err) => {
     if (err) console.log(err)
