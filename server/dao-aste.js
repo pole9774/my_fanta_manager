@@ -521,7 +521,7 @@ exports.updateAcquisto = (astaId, id, crediti, fantallenatoreId) => {
         const sql = "UPDATE acquisti SET crediti = ?, fantallenatore_id = ? WHERE id = ?";
         db.run(sql, [crediti, fantallenatoreId, id], function (err) {
             if (err) return reject(err);
-            if (this.changes !== 1) resolve({ error: "Acquisto not found." });
+            if (this.changes !== 1) resolve({ error: `Acquisto not found ${this.changes}.` });
             else resolve(exports.getAcquisto(id));
         });
     });

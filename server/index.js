@@ -18,7 +18,7 @@ const errorFormatter = ({ location, msg, param, value, nestedErrors }) => {
     return `${location}[${param}]: ${msg}`;
 };
 
-// 1. [ok] Ritorna tutte le aste
+// 1. Ritorna tutte le aste
 app.get(
     "/api/aste",
     async (req, res) => {
@@ -32,7 +32,7 @@ app.get(
     }
 );
 
-// 2. [ok] Ritorna un'asta dato l'id
+// 2. Ritorna un'asta dato l'id
 app.get(
     "/api/aste/:id",
     [
@@ -53,7 +53,7 @@ app.get(
     }
 );
 
-// 3. [ok] Crea un'asta
+// 3. Crea un'asta
 app.post(
     "/api/aste",
     [
@@ -82,7 +82,7 @@ app.post(
     }
 );
 
-// 4. [ok] Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
+// 4. Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
 app.patch(
     "/api/aste/:id",
     [
@@ -105,7 +105,7 @@ app.patch(
     }
 );
 
-// 5. [ok] Elimina un'asta
+// 5. Elimina un'asta
 app.delete(
     "/api/aste/:id",
     [
@@ -125,7 +125,7 @@ app.delete(
     }
 );
 
-// 6. [ok] Ritorna tutti i giocatori di un'asta (filtro su ruolo)
+// 6. Ritorna tutti i giocatori di un'asta (filtro su ruolo)
 app.get(
     "/api/aste/:id/giocatori",
     [
@@ -145,7 +145,7 @@ app.get(
     }
 );
 
-// 7. [ok] Ritorna un giocatore dato l'id
+// 7. Ritorna un giocatore dato l'id
 app.get(
     "/api/aste/:asta_id/giocatori/:id",
     [
@@ -167,7 +167,7 @@ app.get(
     }
 );
 
-// 8. [ok] Crea un giocatore
+// 8. Crea un giocatore
 app.post(
     "/api/aste/:id/giocatori",
     [
@@ -200,7 +200,7 @@ app.post(
     }
 );
 
-// 9. [ok] Aggiorna le note di un giocatore
+// 9. Aggiorna le note di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/note",
     [
@@ -224,7 +224,7 @@ app.patch(
     }
 );
 
-// 10. [ok] Cambia squadra di un giocatore
+// 10. Cambia squadra di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/squadra",
     [
@@ -248,7 +248,7 @@ app.patch(
     }
 );
 
-// 11. [ok] Aggiorna index_ruolo di un giocatore
+// 11. Aggiorna index_ruolo di un giocatore
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/index_ruolo",
     [
@@ -272,7 +272,7 @@ app.patch(
     }
 );
 
-// 12. [ok] Cambia un giocatore da classificato a non classificato e viceversa
+// 12. Cambia un giocatore da classificato a non classificato e viceversa
 app.patch(
     "/api/aste/:asta_id/giocatori/:id/classificato",
     [
@@ -296,7 +296,7 @@ app.patch(
     }
 );
 
-// 13. [ok] Elimina giocatore
+// 13. Elimina giocatore
 app.delete(
     "/api/aste/:asta_id/giocatori/:id",
     [
@@ -318,7 +318,7 @@ app.delete(
     }
 );
 
-// 14. [ok] Ritorna i fantallenatori di un'asta
+// 14. Ritorna i fantallenatori di un'asta
 app.get(
     "/api/aste/:asta_id/fantallenatori",
     [
@@ -338,7 +338,7 @@ app.get(
     }
 );
 
-// 15. [ok] Ritorna tutti gli acquisti di un'asta
+// 15. Ritorna tutti gli acquisti di un'asta
 app.get(
     "/api/aste/:asta_id/acquisti",
     [
@@ -358,7 +358,7 @@ app.get(
     }
 );
 
-// 16. [ok] Ritorna un fantallenatore dato l'id
+// 16. Ritorna un fantallenatore dato l'id
 app.get(
     "/api/aste/:asta_id/fantallenatori/:id",
     [
@@ -380,7 +380,7 @@ app.get(
     }
 );
 
-// 17. [ok] Crea un fantallenatore
+// 17. Crea un fantallenatore
 app.post(
     "/api/aste/:asta_id/fantallenatori",
     [
@@ -423,7 +423,7 @@ app.post(
     }
 );
 
-// 18. [ok] Ritorna un acquisto dato l'id
+// 18. Ritorna un acquisto dato l'id
 app.get(
     "/api/aste/:asta_id/acquisti/:id",
     [
@@ -445,7 +445,7 @@ app.get(
     }
 );
 
-// 19. [ok] Aggiunge un acquisto
+// 19. Aggiunge un acquisto
 app.post(
     "/api/aste/:asta_id/acquisti",
     [
@@ -470,7 +470,7 @@ app.post(
     }
 );
 
-// 20. [ok] Modifica fantallenatore (max crediti, nome, limiti acquisti)
+// 20. Modifica fantallenatore (max crediti, nome, limiti acquisti)
 app.patch(
     "/api/aste/:asta_id/fantallenatori/:id",
     [
@@ -515,7 +515,7 @@ app.patch(
     }
 );
 
-// 21. [ok] Elimina un fantallenatore
+// 21. Elimina un fantallenatore
 app.delete(
     "/api/aste/:asta_id/fantallenatori/:id",
     [
