@@ -71,14 +71,10 @@ const currentIndexSql = `
 
 exports.getAste = () => {
     return new Promise((resolve, reject) => {
-        const sql = "SELECT id, nome, tipo, n_fantallenatori FROM aste";
+        const sql = "SELECT id, nome, tipo, n_fantallenatori FROM aste ORDER BY id DESC";
         db.all(sql, [], (err, rows) => {
             if (err) return reject(err);
-            const aste = rows.map(row => {
-                const asta = createAstaFromDbRecord(row);
-                return asta;
-            });
-            resolve(aste);
+            resolve(rows.map(createAstaFromDbRecord));
         });
     });
 };
