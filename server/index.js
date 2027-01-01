@@ -68,7 +68,7 @@ app.post(
         const asta = {
             nome: req.body.nome,
             tipo: req.body.tipo,
-            nFantallenatori: req.body.nFantallenatori
+            nFantallenatori: req.body.n_fantallenatori
         };
 
         try {
@@ -95,7 +95,7 @@ app.patch(
         if (!errors.isEmpty()) return res.status(422).json(errors.errors);
 
         try {
-            const result = await asteDao.updateAsta(req.params.id, req.body.nome, req.body.nFantallenatori);
+            const result = await asteDao.updateAsta(req.params.id, req.body.nome, req.body.n_fantallenatori);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
