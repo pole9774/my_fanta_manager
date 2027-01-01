@@ -59,7 +59,7 @@ app.post(
     [
         check("nome").isLength({ min: 1, max: 100 }),
         check("tipo").isLength({ min: 1, max: 100 }),
-        check("nFantallenatori").isInt({ min: 1 })
+        check("n_fantallenatori").isInt({ min: 1 })
     ],
     async (req, res) => {
         const errors = validationResult(req).formatWith(errorFormatter);
@@ -88,7 +88,7 @@ app.patch(
     [
         check("id").isInt({ min: 1 }),
         check("nome").isLength({ min: 1, max: 100 }),
-        check("nFantallenatori").isInt({ min: 1 })
+        check("n_fantallenatori").isInt({ min: 1 })
     ],
     async (req, res) => {
         const errors = validationResult(req).formatWith(errorFormatter);
