@@ -25,7 +25,7 @@ const validate = (req, res, next) => {
     res.status(422).json({ error: "Invalid input.", details: errors.array() });
 };
 
-// 1. Ritorna tutte le aste
+// 1. [ok] Ritorna tutte le aste
 app.get(
     "/api/aste",
     async (req, res) => {
@@ -39,7 +39,7 @@ app.get(
     }
 );
 
-// 2. Ritorna un'asta dato l'id
+// 2. [ok] Ritorna un'asta dato l'id
 app.get(
     "/api/aste/:id",
     [
@@ -58,7 +58,7 @@ app.get(
     }
 );
 
-// 3. Crea un'asta
+// 3. [ok] Crea un'asta
 app.post(
     "/api/aste",
     [
@@ -80,18 +80,32 @@ app.post(
     }
 );
 
-// 4. Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
+// 4. [ok] Aggiorna un'asta (nome e numero fantallenatori, il tipo non è modificabile)
 app.patch(
     "/api/aste/:id",
     [
-        check("id").isInt({ min: 1 }),
-        check("nome").isLength({ min: 1, max: 100 }),
-        check("n_fantallenatori").isInt({ min: 1 })
+        param("id").isInt({ min: 1 }),
+        body().custom((value) => value?.nome !== undefined || value?.nFantallenatori !== undefined)
+            .withMessage("nome or nFantallenatori required"),
+        body("nome").optional().isString().bail().trim().isLength({ min: 1, max: 100 }),
+        body("nFantallenatori").optional().not().isArray().bail().isInt({ min: 2 }).toInt()
     ],
     validate,
     async (req, res) => {
+        const { id } = req.params;
+        const { nome, nFantallenatori } = req.body;
+
         try {
-            const result = await asteDao.updateAsta(req.params.id, req.body.nome, req.body.n_fantallenatori);
+            const asta = await asteDao.getAsta(id);
+            if (asta.error) return res.status(404).json(asta);
+
+            if (nFantallenatori !== undefined) {
+                const fantallenatori = await asteDao.getFantallenatori(id);
+                if (nFantallenatori < fantallenatori.length)
+                    return res.status(409).json({ error: "nFantallenatori is lower than the number of existing fantallenatori." });
+            }
+
+            const result = await asteDao.updateAsta(id, nome ?? asta.nome, nFantallenatori ?? asta.nFantallenatori);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
