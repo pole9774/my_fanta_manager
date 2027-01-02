@@ -226,19 +226,20 @@ app.post(
     }
 );
 
-// 9. Aggiorna le note di un giocatore
+// 9. [ok] Aggiorna le note di un giocatore
 app.patch(
-    "/api/aste/:asta_id/giocatori/:id/note",
+    "/api/aste/:astaId/giocatori/:id/note",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 }),
-        check("nome").isLength({ min: 1, max: 100 }),
-        check("note").isLength({ min: 0, max: 500 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 }),
+        body("note").isString().bail().isLength({ max: 500 })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.updateNote(req.params.asta_id, req.params.id, req.body.nome, req.body.note);
+            const result = await asteDao.updateNote(astaId, id, req.body.note);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
