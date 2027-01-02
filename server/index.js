@@ -170,17 +170,19 @@ app.get(
     }
 );
 
-// 7. Ritorna un giocatore dato l'id
+// 7. [ok] Ritorna un giocatore dato l'id
 app.get(
-    "/api/aste/:asta_id/giocatori/:id",
+    "/api/aste/:astaId/giocatori/:id",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.getGiocatore(req.params.id);
+            const result = await asteDao.getGiocatore(astaId, id);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {

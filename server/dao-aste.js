@@ -168,10 +168,10 @@ exports.getGiocatori = (id, ruolo) => {
     });
 };
 
-exports.getGiocatore = (id) => {
+exports.getGiocatore = (astaId, id) => {
     return new Promise((resolve, reject) => {
-        const sql = "SELECT id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato FROM giocatori WHERE id = ?";
-        db.get(sql, [id], (err, row) => {
+        const sql = "SELECT id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato FROM giocatori WHERE id = ? AND asta_id = ?";
+        db.get(sql, [id, astaId], (err, row) => {
             if (err) return reject(err);
             if (row == undefined) {
                 resolve({ error: "Giocatore not found." });
@@ -188,7 +188,7 @@ exports.createGiocatore = (id, nome, squadra, ruolo, ruolo_mantra, note) => {
         const sql = "INSERT INTO giocatori (asta_id, nome, squadra, ruolo, ruolo_mantra, note, index_ruolo, acquistato) VALUES (?, ?, ?, ?, ?, ?, NULL, 0)";
         db.run(sql, [id, nome, squadra, ruolo, ruolo_mantra, note], function (err) {
             if (err) return reject(err);
-            resolve(exports.getGiocatore(this.lastID));
+            resolve(exports.getGiocatore(id, this.lastID));
         });
     });
 };
@@ -199,7 +199,7 @@ exports.updateNote = (astaId, id, nome, note) => {
         db.run(sql, [note, astaId, nome], function (err) {
             if (err) return reject(err);
             if (this.changes === 0) resolve({ error: "Giocatore not found." });
-            else resolve(exports.getGiocatore(id));
+            else resolve(exports.getGiocatore(astaId, id));
         });
     });
 };
@@ -210,7 +210,7 @@ exports.updateSquadra = (astaId, id, nome, squadra) => {
         db.run(sql, [squadra, astaId, nome], function (err) {
             if (err) return reject(err);
             if (this.changes === 0) resolve({ error: "Giocatore not found." });
-            else resolve(exports.getGiocatore(id));
+            else resolve(exports.getGiocatore(astaId, id));
         });
     });
 };
@@ -241,7 +241,7 @@ exports.updateIndexRuolo = (astaId, id, ruolo, indexRuolo) => {
 
                 db.run("COMMIT", (err) => {
                     if (err) return reject(err);
-                    resolve(exports.getGiocatore(id));
+                    resolve(exports.getGiocatore(astaId, id));
                 });
             });
         });
@@ -264,7 +264,7 @@ exports.setClassificato = (astaId, id, classificato, ruolo) => {
                 const sql = "UPDATE giocatori SET index_ruolo = ? WHERE id = ?";
                 db.run(sql, [maxIndexRuolo + 1, id], (err) => {
                     if (err) return reject(err);
-                    resolve(exports.getGiocatore(id));
+                    resolve(exports.getGiocatore(astaId, id));
                 });
             } else {
                 const sql = "UPDATE giocatori SET index_ruolo = NULL WHERE id = ?";
@@ -275,7 +275,7 @@ exports.setClassificato = (astaId, id, classificato, ruolo) => {
                     db.run(compactIndexesSql, [astaId]);
                     db.run("COMMIT", (err) => {
                         if (err) return reject(err);
-                        resolve(exports.getGiocatore(id));
+                        resolve(exports.getGiocatore(astaId, id));
                     });
                 });
             }
