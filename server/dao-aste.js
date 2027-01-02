@@ -63,12 +63,6 @@ const compactIndexesSql = `
     WHERE giocatori.id = R.id AND giocatori.index_ruolo <> R.rn
 `;
 
-const currentIndexSql = `
-    SELECT
-        (SELECT index_ruolo FROM giocatori WHERE id = ?) as current_index_ruolo,
-        (SELECT MAX(index_ruolo) FROM giocatori WHERE asta_id = ? AND ruolo = ?) as max_index_ruolo
-`;
-
 const ordineRuoloSql = `
     CASE ruolo
         WHEN 'P' THEN 1
@@ -261,38 +255,34 @@ exports.updateIndexRuolo = (astaId, id, indexRuolo) => {
     });
 };
 
-exports.setClassificato = (astaId, id, classificato, ruolo) => {
+exports.setClassificato = (astaId, id, classificato) => {
     return new Promise((resolve, reject) => {
-        db.get(currentIndexSql, [id, astaId, ruolo], (err, row) => {
+        const addSql = `
+            UPDATE giocatori
+            SET index_ruolo = (
+                SELECT COALESCE(MAX(G.index_ruolo), 0) + 1
+                FROM giocatori G
+                WHERE G.asta_id = giocatori.asta_id AND G.ruolo = giocatori.ruolo
+            )
+            WHERE id = ?1 AND asta_id = ?2 AND index_ruolo IS NULL
+        `;
+        const removeSql = `
+            WITH rimosso AS (
+                SELECT asta_id, ruolo, index_ruolo AS posizione
+                FROM giocatori
+                WHERE id = ?1 AND asta_id = ?2 AND index_ruolo IS NOT NULL
+            )
+            UPDATE giocatori
+            SET index_ruolo = CASE WHEN id = ?1 THEN NULL ELSE index_ruolo - 1 END
+            FROM rimosso R
+            WHERE giocatori.asta_id = R.asta_id AND giocatori.ruolo = R.ruolo
+                AND index_ruolo >= R.posizione
+        `;
+
+        db.run(classificato ? addSql : removeSql, [id, astaId], (err) => {
             if (err) return reject(err);
-            if (row == undefined) return resolve({ error: "Giocatore not found." });
-
-            const indexRuolo = row.current_index_ruolo;
-            const maxIndexRuolo = row.max_index_ruolo;
-
-            if (classificato && indexRuolo || !classificato && !indexRuolo)
-                return resolve({ error: "Giocatore già classificato." });
-
-            if (classificato) {
-                const sql = "UPDATE giocatori SET index_ruolo = ? WHERE id = ?";
-                db.run(sql, [maxIndexRuolo + 1, id], (err) => {
-                    if (err) return reject(err);
-                    resolve(exports.getGiocatore(astaId, id));
-                });
-            } else {
-                const sql = "UPDATE giocatori SET index_ruolo = NULL WHERE id = ?";
-
-                db.serialize(() => {
-                    db.run("BEGIN TRANSACTION");
-                    db.run(sql, [id]);
-                    db.run(compactIndexesSql, [astaId]);
-                    db.run("COMMIT", (err) => {
-                        if (err) return reject(err);
-                        resolve(exports.getGiocatore(astaId, id));
-                    });
-                });
-            }
-        })
+            resolve(exports.getGiocatore(astaId, id));
+        });
     });
 };
 

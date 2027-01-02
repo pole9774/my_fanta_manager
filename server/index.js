@@ -298,19 +298,20 @@ app.patch(
     }
 );
 
-// 12. Cambia un giocatore da classificato a non classificato e viceversa
+// 12. [ok] Cambia un giocatore da classificato a non classificato e viceversa
 app.patch(
-    "/api/aste/:asta_id/giocatori/:id/classificato",
+    "/api/aste/:astaId/giocatori/:id/classificato",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 }),
-        check("ruolo").isLength({ min: 1, max: 3 }),
-        check("classificato").isBoolean()
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 }),
+        body("classificato").isBoolean({ strict: true })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.setClassificato(req.params.asta_id, req.params.id, req.body.classificato, req.body.ruolo);
+            const result = await asteDao.setClassificato(astaId, id, req.body.classificato);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
