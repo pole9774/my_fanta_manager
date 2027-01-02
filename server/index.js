@@ -346,16 +346,21 @@ app.delete(
     }
 );
 
-// 14. Ritorna i fantallenatori di un'asta
+// 14. [ok] Ritorna i fantallenatori di un'asta
 app.get(
-    "/api/aste/:asta_id/fantallenatori",
+    "/api/aste/:astaId/fantallenatori",
     [
-        check("asta_id").isInt({ min: 1 })
+        param("astaId").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { astaId } = req.params;
+
         try {
-            const result = await asteDao.getFantallenatori(req.params.asta_id);
+            const asta = await asteDao.getAsta(astaId);
+            if (asta.error) return res.status(404).json(asta);
+
+            const result = await asteDao.getFantallenatori(astaId);
             res.json(result);
         } catch (err) {
             console.log(err);

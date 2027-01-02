@@ -325,15 +325,12 @@ exports.getFantallenatori = (astaId) => {
                 mantra_mov_max
             FROM fantallenatori
             WHERE asta_id = ?
+            ORDER BY id
         `;
 
         db.all(sql, [astaId], (err, rows) => {
             if (err) return reject(err);
-            const fantallenatori = rows.map((row) => {
-                const fantallenatore = createFantallenatoreFromDbRecord(row);
-                return fantallenatore;
-            });
-            resolve(fantallenatori);
+            resolve(rows.map(createFantallenatoreFromDbRecord));
         });
     });
 };
