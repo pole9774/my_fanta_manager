@@ -28,11 +28,14 @@ const createGiocatoreFromDbRecord = (record) => {
 const createAcquistoFromDbRecord = (record) => {
     const acquisto = {};
     acquisto.id = record.id;
-    acquisto.fantallenatoreId = record.fantallenatore_id;
     acquisto.astaId = record.asta_id;
+    acquisto.fantallenatoreId = record.fantallenatore_id;
+    acquisto.nomeFantallenatore = record.nome_fantallenatore;
+    acquisto.giocatoreId = record.giocatore_id;
     acquisto.nomeGiocatore = record.nome_giocatore;
     acquisto.ruolo = record.ruolo;
     acquisto.ruoloMantra = record.ruolo_mantra;
+    acquisto.crediti = record.crediti;
     return acquisto;
 };
 
@@ -70,6 +73,14 @@ const ordineRuoloSql = `
         WHEN 'Pc' THEN 13
         ELSE 14
     END
+`;
+
+const selectAcquistiSql = `
+    SELECT A.id, A.asta_id, A.fantallenatore_id, F.nome AS nome_fantallenatore,
+        A.giocatore_id, G.nome AS nome_giocatore, G.ruolo, G.ruolo_mantra, A.crediti
+    FROM acquisti A
+    JOIN fantallenatori F ON F.id = A.fantallenatore_id AND F.asta_id = A.asta_id
+    JOIN giocatori G ON G.id = A.giocatore_id AND G.asta_id = A.asta_id
 `;
 
 exports.getAste = () => {
@@ -337,28 +348,10 @@ exports.getFantallenatori = (astaId) => {
 
 exports.getAcquisti = (astaId) => {
     return new Promise((resolve, reject) => {
-        const sql = `
-            SELECT 
-                A.id,
-                F.id AS fantallenatore_id,
-                F.asta_id,
-                A.crediti,
-                G.nome AS nome_giocatore,
-                G.ruolo,
-                G.ruolo_mantra
-            FROM fantallenatori F, acquisti A, giocatori G
-            WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
-                AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
-                AND F.asta_id = ?
-        `;
-
+        const sql = `${selectAcquistiSql} WHERE A.asta_id = ? ORDER BY A.id`;
         db.all(sql, [astaId], (err, rows) => {
             if (err) return reject(err);
-            const acquisti = rows.map((row) => {
-                const acquisto = createAcquistoFromDbRecord(row);
-                return acquisto;
-            });
-            resolve(acquisti);
+            resolve(rows.map(createAcquistoFromDbRecord));
         });
     });
 };
@@ -435,21 +428,7 @@ exports.createFantallenatore = (
 
 exports.getAcquisto = (id) => {
     return new Promise((resolve, reject) => {
-        const sql = `
-            SELECT
-                A.id,
-                F.id AS fantallenatore_id,
-                F.asta_id,
-                A.crediti,
-                G.nome AS nome_giocatore,
-                G.ruolo,
-                G.ruolo_mantra
-            FROM fantallenatori F, acquisti A, giocatori G
-            WHERE F.asta_id = A.asta_id AND F.asta_id = G.asta_id
-                AND F.id = A.fantallenatore_id AND A.giocatore_id = G.id
-                AND A.id = ?
-        `;
-
+        const sql = `${selectAcquistiSql} WHERE A.id = ?`;
         db.get(sql, [id], (err, row) => {
             if (err) return reject(err);
             if (row == undefined) {

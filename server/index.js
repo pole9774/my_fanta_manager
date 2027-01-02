@@ -369,16 +369,21 @@ app.get(
     }
 );
 
-// 15. Ritorna tutti gli acquisti di un'asta
+// 15. [ok] Ritorna tutti gli acquisti di un'asta
 app.get(
-    "/api/aste/:asta_id/acquisti",
+    "/api/aste/:astaId/acquisti",
     [
-        check("asta_id").isInt({ min: 1 })
+        param("astaId").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { astaId } = req.params;
+
         try {
-            const result = await asteDao.getAcquisti(req.params.asta_id);
+            const asta = await asteDao.getAsta(astaId);
+            if (asta.error) return res.status(404).json(asta);
+
+            const result = await asteDao.getAcquisti(astaId);
             res.json(result);
         } catch (err) {
             console.log(err);
