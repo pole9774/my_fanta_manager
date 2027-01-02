@@ -53,16 +53,6 @@ const createFantallenatoreFromDbRecord = (record) => {
     return fantallenatore;
 };
 
-const compactIndexesSql = `
-    UPDATE giocatori SET index_ruolo = R.rn
-    FROM (
-        SELECT id, ROW_NUMBER() OVER (PARTITION BY ruolo ORDER BY index_ruolo, id) AS rn
-        FROM giocatori
-        WHERE asta_id = ? AND index_ruolo IS NOT NULL
-    ) AS R
-    WHERE giocatori.id = R.id AND giocatori.index_ruolo <> R.rn
-`;
-
 const ordineRuoloSql = `
     CASE ruolo
         WHEN 'P' THEN 1
@@ -286,17 +276,32 @@ exports.setClassificato = (astaId, id, classificato) => {
     });
 };
 
-exports.deleteGiocatore = (id, astaId, nome) => {
+exports.deleteGiocatore = (astaId, id) => {
     return new Promise((resolve, reject) => {
-        const sql = "DELETE FROM giocatori WHERE asta_id = ? AND nome = ?";
+        const removeSql = `
+            WITH rimosso AS (
+                SELECT nome, ruolo, index_ruolo AS posizione
+                FROM giocatori
+                WHERE asta_id = ?2 AND nome = (SELECT nome FROM giocatori WHERE id = ?1 AND asta_id = ?2)
+                    AND index_ruolo IS NOT NULL AND acquistato = 0
+            )
+            UPDATE giocatori
+            SET index_ruolo = CASE WHEN giocatori.nome = R.nome THEN NULL ELSE index_ruolo - 1 END
+            FROM rimosso R
+            WHERE asta_id = ?2 AND giocatori.ruolo = R.ruolo AND index_ruolo >= R.posizione
+        `;
+        const deleteSql = `
+            DELETE FROM giocatori
+            WHERE asta_id = ?2 AND nome = (SELECT nome FROM giocatori WHERE id = ?1 AND asta_id = ?2)
+                AND acquistato = 0
+        `;
 
-        db.serialize(() => {
-            db.run("BEGIN TRANSACTION");
-            db.run(sql, [astaId, nome]);
-            db.run(compactIndexesSql, [astaId]);
-            db.run("COMMIT", (err) => {
+        db.run(removeSql, [id, astaId], (err) => {
+            if (err) return reject(err);
+            db.run(deleteSql, [id, astaId], function (err) {
                 if (err) return reject(err);
-                resolve(null);
+                if (this.changes === 0) resolve({ error: "Giocatore is already acquistato." });
+                else resolve({});
             });
         });
     });

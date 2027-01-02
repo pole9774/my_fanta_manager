@@ -321,19 +321,24 @@ app.patch(
     }
 );
 
-// 13. Elimina giocatore
+// 13. [ok] Elimina giocatore
 app.delete(
-    "/api/aste/:asta_id/giocatori/:id",
+    "/api/aste/:astaId/giocatori/:id",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 }),
-        check("nome").isLength({ min: 1, max: 100 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            await asteDao.deleteGiocatore(req.params.id, req.params.asta_id, req.body.nome);
-            res.status(200).end();
+            const giocatore = await asteDao.getGiocatore(astaId, id);
+            if (giocatore.error) return res.status(404).json(giocatore);
+
+            const result = await asteDao.deleteGiocatore(astaId, id);
+            if (result.error) res.status(409).json(result);
+            else res.status(204).end();
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });
