@@ -272,20 +272,24 @@ app.patch(
     }
 );
 
-// 11. Aggiorna index_ruolo di un giocatore
+// 11. [ok] Aggiorna index_ruolo di un giocatore
 app.patch(
-    "/api/aste/:asta_id/giocatori/:id/index_ruolo",
+    "/api/aste/:astaId/giocatori/:id/indexRuolo",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 }),
-        check("ruolo").isLength({ min: 1, max: 3 }),
-        check("index_ruolo").isInt({ min: 1 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 }),
+        body("indexRuolo").not().isArray().bail().isInt({ min: 1 }).toInt()
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.updateIndexRuolo(req.params.asta_id, req.params.id, req.body.ruolo, req.body.index_ruolo);
-            if (result.error) res.status(404).json(result);
+            const giocatore = await asteDao.getGiocatore(astaId, id);
+            if (giocatore.error) return res.status(404).json(giocatore);
+
+            const result = await asteDao.updateIndexRuolo(astaId, id, req.body.indexRuolo);
+            if (result.error) res.status(409).json(result);
             else res.json(result);
         } catch (err) {
             console.log(err);
