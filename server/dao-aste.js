@@ -217,13 +217,18 @@ exports.updateNote = (astaId, id, note) => {
     });
 };
 
-exports.updateSquadra = (astaId, id, nome, squadra) => {
+exports.updateSquadra = (astaId, id, squadra) => {
     return new Promise((resolve, reject) => {
-        const sql = "UPDATE giocatori SET squadra = ? WHERE asta_id = ? AND nome = ?";
-        db.run(sql, [squadra, astaId, nome], function (err) {
+        const sql = `
+            UPDATE giocatori SET squadra = ?1
+            WHERE asta_id = ?2 AND nome = (SELECT nome FROM giocatori WHERE id = ?3 AND asta_id = ?2)
+            RETURNING id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato
+        `;
+
+        db.all(sql, [squadra, astaId, id], (err, rows) => {
             if (err) return reject(err);
-            if (this.changes === 0) resolve({ error: "Giocatore not found." });
-            else resolve(exports.getGiocatore(astaId, id));
+            if (rows.length === 0) resolve({ error: "Giocatore not found." });
+            else resolve(rows.map(createGiocatoreFromDbRecord));
         });
     });
 };

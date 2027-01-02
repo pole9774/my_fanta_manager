@@ -249,19 +249,20 @@ app.patch(
     }
 );
 
-// 10. Cambia squadra di un giocatore
+// 10. [ok] Cambia squadra di un giocatore
 app.patch(
-    "/api/aste/:asta_id/giocatori/:id/squadra",
+    "/api/aste/:astaId/giocatori/:id/squadra",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 }),
-        check("nome").isLength({ min: 1, max: 100 }),
-        check("squadra").isLength({ min: 0, max: 100 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 }),
+        body("squadra").isString().bail().trim().isLength({ min: 1, max: 100 })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.updateSquadra(req.params.asta_id, req.params.id, req.body.nome, req.body.squadra);
+            const result = await asteDao.updateSquadra(astaId, id, req.body.squadra);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {
