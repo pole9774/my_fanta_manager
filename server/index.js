@@ -7,6 +7,10 @@ const cors = require("cors");
 
 const PORT = 3001;
 const TIPI_ASTA = ["classic", "mantra"];
+const RUOLI = {
+    classic: ["P", "D", "C", "A"],
+    mantra: ["P", "Dc", "Dd", "Ds", "B", "E", "M", "C", "T", "W", "A", "Pc"]
+};
 
 const asteDao = require("./dao-aste");
 
@@ -115,7 +119,7 @@ app.patch(
     }
 );
 
-// 5. Elimina un'asta
+// 5. [ok] Elimina un'asta
 app.delete(
     "/api/aste/:id",
     [
@@ -139,16 +143,25 @@ app.delete(
     }
 );
 
-// 6. Ritorna tutti i giocatori di un'asta (filtro su ruolo)
+// 6. [ok] Ritorna tutti i giocatori di un'asta (filtro su ruolo)
 app.get(
     "/api/aste/:id/giocatori",
     [
-        check("id").isInt({ min: 1 })
+        param("id").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { id } = req.params;
+        const { ruolo } = req.query;
+
         try {
-            const result = await asteDao.getGiocatori(req.params.id, req.query.ruolo);
+            const asta = await asteDao.getAsta(id);
+            if (asta.error) return res.status(404).json(asta);
+
+            if (ruolo !== undefined && !RUOLI[asta.tipo].includes(ruolo))
+                return res.status(422).json({ error: "Invalid input.", details: ["query[ruolo]: Invalid value"] });
+
+            const result = await asteDao.getGiocatori(id, ruolo);
             res.json(result);
         } catch (err) {
             console.log(err);

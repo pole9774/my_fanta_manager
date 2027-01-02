@@ -21,7 +21,7 @@ const createGiocatoreFromDbRecord = (record) => {
     giocatore.ruoloMantra = record.ruolo_mantra;
     giocatore.indexRuolo = record.index_ruolo;
     giocatore.note = record.note;
-    giocatore.acquistato = record.acquistato;
+    giocatore.acquistato = record.acquistato === 1;
     return giocatore;
 };
 
@@ -67,6 +67,25 @@ const currentIndexSql = `
     SELECT
         (SELECT index_ruolo FROM giocatori WHERE id = ?) as current_index_ruolo,
         (SELECT MAX(index_ruolo) FROM giocatori WHERE asta_id = ? AND ruolo = ?) as max_index_ruolo
+`;
+
+const ordineRuoloSql = `
+    CASE ruolo
+        WHEN 'P' THEN 1
+        WHEN 'D' THEN 2
+        WHEN 'Dc' THEN 3
+        WHEN 'Dd' THEN 4
+        WHEN 'Ds' THEN 5
+        WHEN 'B' THEN 6
+        WHEN 'E' THEN 7
+        WHEN 'M' THEN 8
+        WHEN 'C' THEN 9
+        WHEN 'T' THEN 10
+        WHEN 'W' THEN 11
+        WHEN 'A' THEN 12
+        WHEN 'Pc' THEN 13
+        ELSE 14
+    END
 `;
 
 exports.getAste = () => {
@@ -135,16 +154,16 @@ exports.deleteAsta = (id) => {
 
 exports.getGiocatori = (id, ruolo) => {
     return new Promise((resolve, reject) => {
-        const sql = "SELECT id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato FROM giocatori WHERE asta_id = ?";
-        db.all(sql, [id], (err, rows) => {
-            if (err) return reject(err);
-            const giocatori = rows.map((row) => {
-                const giocatore = createGiocatoreFromDbRecord(row);
-                return giocatore;
-            });
+        const sql = `
+            SELECT id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato
+            FROM giocatori
+            WHERE asta_id = ?1 AND (?2 IS NULL OR ruolo = ?2)
+            ORDER BY ${ordineRuoloSql}, index_ruolo NULLS LAST, squadra COLLATE NOCASE, nome COLLATE NOCASE
+        `;
 
-            if (ruolo) resolve(giocatori.filter((giocatore) => giocatore.ruolo === ruolo));
-            else resolve(giocatori);
+        db.all(sql, [id, ruolo], (err, rows) => {
+            if (err) return reject(err);
+            resolve(rows.map(createGiocatoreFromDbRecord));
         });
     });
 };
