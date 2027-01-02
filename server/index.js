@@ -192,30 +192,33 @@ app.get(
     }
 );
 
-// 8. Crea un giocatore
+// 8. [ok] Crea un giocatore
 app.post(
     "/api/aste/:id/giocatori",
     [
-        check("id").isInt({ min: 1 }),
-        check("nome").isLength({ min: 1, max: 100 }),
-        check("squadra").isLength({ min: 1, max: 100 }),
-        check("ruolo").isLength({ min: 1, max: 3 }),
-        check("ruolo_mantra").isLength({ min: 0, max: 12 }),
-        check("note").isLength({ min: 0, max: 500 })
+        param("id").isInt({ min: 1 }),
+        body("nome").isString().bail().trim().isLength({ min: 1, max: 100 }),
+        body("squadra").isString().bail().trim().isLength({ min: 1, max: 100 }),
+        body("ruoli").isArray({ min: 1 }).bail().custom((ruoli) => new Set(ruoli).size === ruoli.length),
+        body("note").optional().isString().bail().isLength({ max: 500 })
     ],
     validate,
     async (req, res) => {
+        const { id } = req.params;
+        const { nome, squadra, ruoli, note = "" } = req.body;
+
         try {
-            const result = await asteDao.createGiocatore(
-                req.params.id,
-                req.body.nome,
-                req.body.squadra,
-                req.body.ruolo,
-                req.body.ruolo_mantra,
-                req.body.note
-            );
-            if (result.error) res.status(404).json(result);
-            else res.json(result);
+            const asta = await asteDao.getAsta(id);
+            if (asta.error) return res.status(404).json(asta);
+
+            const isMantra = asta.tipo === "mantra";
+            if (!isMantra && ruoli.length > 1 || !ruoli.every((ruolo) => RUOLI[asta.tipo].includes(ruolo)))
+                return res.status(422).json({ error: "Invalid input.", details: ["body[ruoli]: Invalid value"] });
+
+            const ruoloMantra = isMantra ? ruoli.join("/") : "";
+            const result = await asteDao.createGiocatore(id, nome, squadra, ruoli, ruoloMantra, note);
+            if (result.error) res.status(409).json(result);
+            else res.status(201).json(result);
         } catch (err) {
             console.log(err);
             res.status(503).json({ error: "Database error." });

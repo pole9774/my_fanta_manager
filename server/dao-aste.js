@@ -183,12 +183,20 @@ exports.getGiocatore = (astaId, id) => {
     });
 };
 
-exports.createGiocatore = (id, nome, squadra, ruolo, ruolo_mantra, note) => {
+exports.createGiocatore = (astaId, nome, squadra, ruoli, ruoloMantra, note) => {
     return new Promise((resolve, reject) => {
-        const sql = "INSERT INTO giocatori (asta_id, nome, squadra, ruolo, ruolo_mantra, note, index_ruolo, acquistato) VALUES (?, ?, ?, ?, ?, ?, NULL, 0)";
-        db.run(sql, [id, nome, squadra, ruolo, ruolo_mantra, note], function (err) {
+        const sql = `
+            INSERT INTO giocatori (asta_id, nome, squadra, ruolo, ruolo_mantra, note, index_ruolo, acquistato)
+            SELECT ?1, ?2, ?3, value, ?4, ?5, NULL, 0
+            FROM json_each(?6)
+            WHERE NOT EXISTS (SELECT 1 FROM giocatori WHERE asta_id = ?1 AND nome = ?2 COLLATE NOCASE)
+            RETURNING id, asta_id, nome, squadra, ruolo, ruolo_mantra, index_ruolo, note, acquistato
+        `;
+
+        db.all(sql, [astaId, nome, squadra, ruoloMantra, note, JSON.stringify(ruoli)], (err, rows) => {
             if (err) return reject(err);
-            resolve(exports.getGiocatore(id, this.lastID));
+            if (rows.length === 0) resolve({ error: "Giocatore already exists." });
+            else resolve(rows.map(createGiocatoreFromDbRecord));
         });
     });
 };
