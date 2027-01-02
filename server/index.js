@@ -392,17 +392,19 @@ app.get(
     }
 );
 
-// 16. Ritorna un fantallenatore dato l'id
+// 16. [ok] Ritorna un fantallenatore dato l'id
 app.get(
-    "/api/aste/:asta_id/fantallenatori/:id",
+    "/api/aste/:astaId/fantallenatori/:id",
     [
-        check("asta_id").isInt({ min: 1 }),
-        check("id").isInt({ min: 1 })
+        param("astaId").isInt({ min: 1 }),
+        param("id").isInt({ min: 1 })
     ],
     validate,
     async (req, res) => {
+        const { astaId, id } = req.params;
+
         try {
-            const result = await asteDao.getFantallenatore(req.params.id);
+            const result = await asteDao.getFantallenatore(astaId, id);
             if (result.error) res.status(404).json(result);
             else res.json(result);
         } catch (err) {

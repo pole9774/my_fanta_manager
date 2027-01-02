@@ -356,7 +356,7 @@ exports.getAcquisti = (astaId) => {
     });
 };
 
-exports.getFantallenatore = (id) => {
+exports.getFantallenatore = (astaId, id) => {
     return new Promise((resolve, reject) => {
         const sql = `
             SELECT
@@ -373,10 +373,10 @@ exports.getFantallenatore = (id) => {
                 mantra_mov_min,
                 mantra_mov_max
             FROM fantallenatori
-            WHERE id = ?
+            WHERE id = ? AND asta_id = ?
         `;
 
-        db.get(sql, [id], (err, row) => {
+        db.get(sql, [id, astaId], (err, row) => {
             if (err) return reject(err);
             if (row == undefined) {
                 resolve({ error: "Fantallenatore not found." });
@@ -421,7 +421,7 @@ exports.createFantallenatore = (
 
         db.run(sql, [astaId, nome, maxCrediti, classicP, classicD, classicC, classicA, mantraPorMin, mantraPorMax, mantraMovMin, mantraMovMax], function (err) {
             if (err) return reject(err);
-            resolve(exports.getFantallenatore(this.lastID));
+            resolve(exports.getFantallenatore(astaId, this.lastID));
         });
     });
 };
@@ -491,7 +491,7 @@ exports.updateFantallenatore = (
         db.run(sql, [nome, maxCrediti, classicP, classicD, classicC, classicA, mantraPorMin, mantraPorMax, mantraMovMin, mantraMovMax, id], function (err) {
             if (err) return reject(err);
             if (this.changes !== 1) resolve({ error: "Fantallenatore not found." });
-            else resolve(exports.getFantallenatore(id));
+            else resolve(exports.getFantallenatore(astaId, id));
         });
     });
 };
